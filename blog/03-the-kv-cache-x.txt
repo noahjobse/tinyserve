@@ -1,19 +1,20 @@
 [attach kv-speedup.png to Tweet 1]
+[serialized-journey voice, locked 2026-11-14; link in Tweet 6]
 
 Tweet 1:
-Built a KV cache for my from-scratch LLM. It made generation 1.4x faster, not the 10x you might expect, and the small number is the actual finding. The cache holds flat throughput while the naive path degrades with length.
+I'm building an LLM inference server from scratch, and this week I hit the first optimization that actually taught me something. Attention only ever looks left, so a token's key and value are fixed the moment they're computed. So I cached them instead of recomputing every step. I expected a 10x speedup. I got 1.4x, and the small number turned out to be the whole lesson.
 
 Tweet 2:
-The waste it removes: to generate each token, a naive model reprocesses the entire sequence before it. For a 500-token story the first token gets reprocessed about 500 times. O(T^2) work to produce T tokens, almost all of it redundant.
+First, what the cache actually removes. Generating text is one token at a time, and the naive way reprocesses the entire sequence before every new token. For a 500-token story the first token gets reprocessed about 500 times. O(T^2) work to produce T tokens, almost all of it thrown away.
 
 Tweet 3:
-Causal attention is why it's safe to stop. A past token only ever looked left, so once its key and value are computed they are frozen. Cache them, reuse them. You cache K and V, not Q: a past query is used once at its own step and never again.
+Why it's safe to stop recomputing: every token only looks left, so nothing in the future can change a past token's key and value. You cache those two, but not the query. A past query is used once, at its own step, and never again. K and V are the part worth freezing.
 
 Tweet 4:
-Before timing anything I wrote the oracle: greedy decode through the cached path must be byte-identical to the naive recompute path. A cache is exactly the kind of bug that yields plausible-but-wrong output you never notice. It passed, so the fast path is provably the same tokens.
+The part I cared about most came before I measured any speed. I wrote an oracle first: decode through the cached path and the naive path, assert the output is byte-identical. A cache is exactly the kind of bug that looks plausible and is quietly wrong. It passed, so I knew the fast path was the same tokens, not just faster.
 
 Tweet 5:
-Why only 1.4x: at 51M params and a few hundred tokens, each step is dominated by fixed costs (the 50k-vocab output projection, kernel launches), not the attention recompute the cache removes. The payoff scales with sequence length: modest on short stories, dramatic on long contexts.
+Then the honest result: 1.4x, not 10x. At 51M params and a few hundred tokens, each step is dominated by fixed costs, the 50k-word output projection and kernel launches, not the recompute the cache removes. I could have cherry-picked a long sequence for a bigger number. The real one is more useful: at this scale, overhead is the bottleneck.
 
 Tweet 6:
-Which is exactly why batching is next. If a single stream is bottlenecked on fixed overhead, you win by amortizing it across many requests at once, and the KV cache is what makes that possible since each request carries its own. Full write-up: noahjobse.dev/blog/building-a-kv-cache-and-the-honest-speedup
+Which sets up what's next. If one stream is stuck on fixed overhead, you win by running many through the loaded weights at once, and the cache is what makes that batching possible, since each request carries its own. That's where throughput takes off, and it's what I'm building next. Full write-up: noahjobse.dev/blog/building-a-kv-cache-and-the-honest-speedup
