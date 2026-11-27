@@ -1,0 +1,15 @@
+{
+  "title": "Building a KV cache, and the honest speedup",
+  "slug": "building-a-kv-cache-and-the-honest-speedup",
+  "author": "Noah Jobse",
+  "kind": "post",
+  "tags": [
+    "llm",
+    "inference",
+    "ml",
+    "systems",
+    "inference-from-scratch"
+  ],
+  "excerpt": "I built a KV cache for my from-scratch LLM and measured it honestly: 1.4x faster, not the 10x you might expect, and the small number is the real finding.",
+  "publishedAt": "2026-11-10T11:33:35.258Z"
+}

@@ -1,5 +1,9 @@
 # Building a KV cache, and the honest speedup
 
+![Tokens per second as generation grows from 64 to 256 new tokens: the KV cache holds flat at about 250 while the naive recompute path drops from 242 to 179, making the cache 1.4x faster.](kv-speedup-animated.svg)
+
+*The cache holds about 250 tokens per second while naive recompute drops from 242 to 179, a 1.4x gap at 256 tokens.*
+
 Last post I built a GPT from scratch and it learned to write stories. It also had a problem: generating text was embarrassingly wasteful. This post is the fix, the KV cache, the first real piece of inference engineering. I built it, proved it correct, and measured exactly how much faster it made things. The answer was 1.4x, and the why is the interesting part.
 
 ## The waste
